@@ -5,6 +5,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      WA_ADMIN: "6285787335272"
+      TIKTOK_ADMIN: "zeroproject312"
     steps:
       - uses: actions/checkout@v5
       - name: Ekstrak zip
@@ -12,10 +15,12 @@ jobs:
           zip=$(ls DownscaleV*.zip 2>/dev/null | sort -V | tail -n 1)
           echo "::notice::Memakai $zip"
           if [ -z "$zip" ]; then
-            echo "::error::DownscaleV6.zip belum ada di repo"
+            echo "::error::DownscaleV7.zip belum ada di repo"
             exit 1
           fi
           unzip -oq "$zip"
+      - name: Isi kontak admin
+        run: sed -i "s/@WA@/$WA_ADMIN/; s/@TIKTOK@/$TIKTOK_ADMIN/" ShizukuDownscale/app/src/main/java/id/downscale/MainActivity.java
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -32,14 +37,18 @@ jobs:
           fi
       - uses: actions/upload-artifact@v6
         with:
-          name: Downscale-APK-v6
+          name: Downscale-APK-v7
           path: ShizukuDownscale/app/build/outputs/apk/release/app-release.apk
       - name: Rilis ke GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk=GameDownscale-v6-beta.apk
-          tag="v6.0-beta.$GITHUB_RUN_NUMBER"
+          apk=GameDownscale-v7.apk
+          tag=v7.0
           cp ShizukuDownscale/app/build/outputs/apk/release/app-release.apk "$apk"
-          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --prerelease --title "Game Downscale $tag" --notes "Android 12+. Butuh Shizuku, root, atau ADB." || gh release upload "$tag" "$apk" --clobber
+          # hapus rilis lama: tag yang sama dan pre-release beta otomatis
+          for old in $(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E '^(v7\.0|v5\.0\.[0-9]+|v[67]\.0-beta\.[0-9]+)$'); do
+            gh release delete "$old" --yes --cleanup-tag
+          done
+          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --latest --title "Game Downscale $tag" --notes "Android 12+. Butuh Shizuku, root, atau ADB."
           
