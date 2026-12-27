@@ -12,7 +12,7 @@ jobs:
           zip=$(ls DownscaleV*.zip 2>/dev/null | sort -V | tail -n 1)
           echo "::notice::Memakai $zip"
           if [ -z "$zip" ]; then
-            echo "::error::DownscaleV5.zip belum ada di repo"
+            echo "::error::DownscaleV6.zip belum ada di repo"
             exit 1
           fi
           unzip -oq "$zip"
@@ -32,14 +32,14 @@ jobs:
           fi
       - uses: actions/upload-artifact@v6
         with:
-          name: Downscale-APK-v5
+          name: Downscale-APK-v6
           path: ShizukuDownscale/app/build/outputs/apk/release/app-release.apk
       - name: Rilis ke GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk=GameDownscale-v5.apk
-          tag="v5.0.$GITHUB_RUN_NUMBER"
+          apk=GameDownscale-v6-beta.apk
+          tag="v6.0-beta.$GITHUB_RUN_NUMBER"
           cp ShizukuDownscale/app/build/outputs/apk/release/app-release.apk "$apk"
-          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "Game Downscale $tag" --notes "Android 12+. Butuh Shizuku, root, atau ADB." || gh release upload "$tag" "$apk" --clobber
+          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --prerelease --title "Game Downscale $tag" --notes "Android 12+. Butuh Shizuku, root, atau ADB." || gh release upload "$tag" "$apk" --clobber
           
