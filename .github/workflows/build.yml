@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@v5
       - name: Ekstrak zip
         run: |
-          zip=$(ls DownscaleV9*.zip 2>/dev/null | sort -V | tail -n 1)
+          zip=$(ls DownscaleV10*.zip 2>/dev/null | sort -V | tail -n 1)
           echo "::notice::Memakai $zip"
           if [ -z "$zip" ]; then
-            echo "::error::DownscaleV9.zip belum ada di repo"
+            echo "::error::DownscaleV10.zip belum ada di repo"
             exit 1
           fi
           unzip -oq "$zip"
@@ -37,13 +37,13 @@ jobs:
           fi
       - uses: actions/upload-artifact@v6
         with:
-          name: Downscale-APK-v9
+          name: Downscale-APK-v10
           path: ShizukuDownscale/app/build/outputs/apk/release/app-release.apk
       - name: Rilis Beta
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk=GameDownscale-v9-beta.apk
+          apk=GameDownscale-v10-beta.apk
           cp ShizukuDownscale/app/build/outputs/apk/release/app-release.apk "$apk"
-          gh release create "v9.0-beta.$GITHUB_RUN_NUMBER" "$apk" --target "$GITHUB_SHA" --prerelease --title "Game Downscale v9 Beta" --notes "Beta. Android 12+."
+          gh release create "v10.0-beta.$GITHUB_RUN_NUMBER" "$apk" --target "$GITHUB_SHA" --prerelease --title "Game Downscale v10 Beta" --notes "Beta. Android 12+."
           
