@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@v5
       - name: Ekstrak zip
         run: |
-          zip=$(ls DownscaleV11*.zip 2>/dev/null | sort -V | tail -n 1)
+          zip=$(ls DownscaleV14*.zip 2>/dev/null | sort -V | tail -n 1)
           echo "::notice::Memakai $zip"
           if [ -z "$zip" ]; then
-            echo "::error::DownscaleV11.zip belum ada di repo"
+            echo "::error::DownscaleV14.zip belum ada di repo"
             exit 1
           fi
           unzip -oq "$zip"
@@ -31,19 +31,22 @@ jobs:
       - name: Build APK
         run: |
           set -o pipefail
-          if ! gradle -p ShizukuDownscale assembleRelease 2>&1 | tee log.txt; then
+          if ! gradle -p ShizukuDownscale testReleaseUnitTest assembleRelease 2>&1 | tee log.txt; then
             grep -E -A3 'error:|What went wrong' log.txt | head -n 10 | while read -r line; do echo "::error::$line"; done
             exit 1
           fi
       - uses: actions/upload-artifact@v6
         with:
-          name: Downscale-APK-v11
+          name: Downscale-APK-v14
           path: ShizukuDownscale/app/build/outputs/apk/release/app-release.apk
       - name: Rilis Beta
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk=GameDownscale-v11-beta.apk
+          apk=GameDownscale-v14-beta.apk
           cp ShizukuDownscale/app/build/outputs/apk/release/app-release.apk "$apk"
-          gh release create "v11.0-beta.$GITHUB_RUN_NUMBER" "$apk" --target "$GITHUB_SHA" --prerelease --title "Game Downscale v11 Beta" --notes "Beta. Android 12+."
-          
+          if ! out=$(gh release create "v14.0-beta.$GITHUB_RUN_NUMBER" "$apk" --prerelease --title "Game Downscale v14 Beta" --notes "Beta. Android 12+." 2>&1); then
+            echo "::error::Rilis gagal: $(echo "$out" | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "$out"
