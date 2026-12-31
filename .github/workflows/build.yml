@@ -12,12 +12,13 @@ jobs:
       - uses: actions/checkout@v5
       - name: Ekstrak zip
         run: |
-          zip=$(ls DownscaleV14*.zip 2>/dev/null | sort -V | tail -n 1)
+          zip=$(ls DownscaleV*.zip 2>/dev/null | sort -V | tail -n 1)
           echo "::notice::Memakai $zip"
           if [ -z "$zip" ]; then
-            echo "::error::DownscaleV14.zip belum ada di repo"
+            echo "::error::Belum ada DownscaleV*.zip di repo"
             exit 1
           fi
+          echo "VER=$(echo "$zip" | grep -oE 'V[0-9]+' | tr -d V)" >> "$GITHUB_ENV"
           unzip -oq "$zip"
       - name: Isi kontak admin
         run: sed -i "s/@WA@/$WA_ADMIN/; s/@TIKTOK@/$TIKTOK_ADMIN/" ShizukuDownscale/app/src/main/java/id/downscale/MainActivity.java
@@ -37,16 +38,25 @@ jobs:
           fi
       - uses: actions/upload-artifact@v6
         with:
-          name: Downscale-APK-v14
+          name: Downscale-APK-v${{ env.VER }}
           path: ShizukuDownscale/app/build/outputs/apk/release/app-release.apk
-      - name: Rilis Beta
+      - name: Ganti rilis
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk=GameDownscale-v14-beta.apk
+          tag="v$VER.0"
+          apk="GameDownscale-v$VER.apk"
+          title="Zero Space v$VER"
           cp ShizukuDownscale/app/build/outputs/apk/release/app-release.apk "$apk"
-          if ! out=$(gh release create "v14.0-beta.$GITHUB_RUN_NUMBER" "$apk" --prerelease --title "Game Downscale v14 Beta" --notes "Beta. Android 12+." 2>&1); then
-            echo "::error::Rilis gagal: $(echo "$out" | tr '\n' ' ')"
-            exit 1
+          # terbitkan yang baru dulu, supaya rilis lama aman kalau gagal
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --clobber
+            gh release edit "$tag" --title "$title" --prerelease=false --latest
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null || echo "::warning::Tag tidak bisa dipindah"
+          else
+            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --latest --title "$title" --notes "Android 12+."
           fi
-          echo "$out"
+          # hapus rilis otomatis lain beserta tagnya
+          for old in $(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E '^v([5-9]|[1-9][0-9])\.0(\.[0-9]+|-beta\.[0-9]+)?$' | grep -vx "$tag"); do
+            gh release delete "$old" --yes --cleanup-tag
+          done
